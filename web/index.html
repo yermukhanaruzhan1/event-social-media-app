@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Event CRUD</title>
+    <style>
+        body { font-family: Arial; max-width: 900px; margin: 20px auto; padding: 10px; }
+        input { padding: 6px; margin: 4px; }
+        button { padding: 6px 12px; margin: 4px; cursor: pointer; }
+        table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #f0f0f0; }
+        .form-row { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+<h1>Event CRUD (Social Media App)</h1>
+
+<div class="form-row">
+    <input id="title" placeholder="Title">
+    <input id="description" placeholder="Description">
+    <input id="event_date" type="datetime-local">
+    <input id="location" placeholder="Location">
+    <input id="creator_id" type="number" placeholder="Creator ID">
+</div>
+<button onclick="createItem()">Create</button>
+<button onclick="loadItems()">Refresh</button>
+
+<table>
+    <thead>
+    <tr><th>ID</th><th>Title</th><th>Description</th><th>Date</th><th>Location</th><th>Creator</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+</table>
+
+<script>
+    const API = 'http://localhost:3000/items';
+
+    async function loadItems() {
+        const res = await fetch(API);
+        const data = await res.json();
+        const tbody = document.getElementById('tbody');
+        tbody.innerHTML = '';
+        data.forEach(item => {
+            const dateStr = item.event_date ? new Date(item.event_date).toLocaleString() : '';
+            tbody.innerHTML += `
+      <tr>
+        <td>${item.id}</td>
+        <td>${item.title}</td>
+        <td>${item.description || ''}</td>
+        <td>${dateStr}</td>
+        <td>${item.location || ''}</td>
+        <td>${item.creator_id}</td>
+        <td>
+          <button onclick="editItem(${item.id})">Edit</button>
+          <button onclick="deleteItem(${item.id})">Delete</button>
+        </td>
+      </tr>`;
+        });
+    }
+
+    async function createItem() {
+        const body = {
+            title: document.getElementById('title').value,
+            description: document.getElementById('description').value,
+            event_date: document.getElementById('event_date').value,
+            location: document.getElementById('location').value,
+            creator_id: parseInt(document.getElementById('creator_id').value)
+        };
+        await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        loadItems();
+    }
+
+    async function editItem(id) {
+        const res = await fetch(`${API}/${id}`);
+        const item = await res.json();
+
+        const title = prompt('Title:', item.title);
+        if (title === null) return;
+        const description = prompt('Description:', item.description || '');
+        if (description === null) return;
+        const location = prompt('Location:', item.location || '');
+        if (location === null) return;
+
+        let dateVal = item.event_date ? item.event_date.substring(0, 19) : '';
+        const event_date = prompt('Date (YYYY-MM-DDTHH:MM:SS):', dateVal);
+        if (event_date === null) return;
+
+        const creator_id = prompt('Creator ID:', item.creator_id);
+        if (creator_id === null) return;
+
+        const updated = {
+            title: title,
+            description: description,
+            event_date: event_date,
+            location: location,
+            creator_id: parseInt(creator_id)
+        };
+
+        await fetch(`${API}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updated)
+        });
+        loadItems();
+    }
+
+    async function deleteItem(id) {
+        if (!confirm('Delete?')) return;
+        await fetch(`${API}/${id}`, { method: 'DELETE' });
+        loadItems();
+    }
+
+    loadItems();
+</script>
+</body>
+</html> 
